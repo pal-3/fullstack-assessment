@@ -44,18 +44,33 @@ export default function Home() {
     string | undefined
   >(undefined);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/categories")
-      .then((res) => res.json())
-      .then((data) => setCategories(data.categories));
+      .then((res) => {
+        if(!res.ok) throw new Error("Failed to load categories");
+        return res.json();
+      })
+      .then((data) => setCategories(data.categories))
+      .catch((err) => {
+        console.error('Error loading categories:', err);
+        setError('Failed to load categories. Please refresh the page.');
+      });
   }, []);
 
   useEffect(() => {
     if (selectedCategory) {
       fetch(`/api/subcategories?category=${encodeURIComponent(selectedCategory)}`)
-        .then((res) => res.json())
-        .then((data) => setSubCategories(data.subCategories));
+        .then((res) => {
+          if(!res.ok) throw new Error("Failed to load sub-categories");
+          return res.json();
+        })
+        .then((data) => setSubCategories(data.subCategories))
+        .catch((err) => {
+        console.error('Error loading sub-categories:', err);
+        setError('Failed to load sub-categories. Please refresh the page.');
+      });
     } else {
       setSubCategories([]);
       setSelectedSubCategory(undefined);
@@ -71,9 +86,17 @@ export default function Home() {
     params.append("limit", "20");
 
     fetch(`/api/products?${params}`)
-      .then((res) => res.json())
+      .then((res) => {
+        if(!res.ok) throw new Error("Failed to load products");
+        return res.json();
+      })
       .then((data) => {
         setProducts(data.products);
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error('Error loading products:', err);
+        setError('Failed to load products. Please refresh the page.');
         setLoading(false);
       });
   }, [search, selectedCategory, selectedSubCategory]);
@@ -148,6 +171,11 @@ export default function Home() {
       </header>
 
       <main className="container mx-auto px-4 py-8">
+        {error && (
+          <div className = "bg-destructive/10 border border-destructive text-destructive px-4 py-3 rounded mb-4">
+            <p>{error}</p>
+          </div>
+        )}
         {loading ? (
           <div className="text-center py-12">
             <p className="text-muted-foreground">Loading products...</p>
